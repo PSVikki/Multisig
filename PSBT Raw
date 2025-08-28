@@ -1,0 +1,50 @@
+from bitcoin import SelectParams
+from bitcoin.wallet import CBitcoinSecret, P2WPKHBitcoinAddress
+from bitcoin.core import CTxIn, CTxOut, CMutableTx, COutPoint, lx, b2x
+from bitcoin.psbt import PSBT
+
+# 1. Define network parameters and keys
+SelectParams('testnet')
+priv_key_wif = 'cT7b3T7qV98F42F99z2484kLh5678jN234L8k9c8kF2'
+priv_key = CBitcoinSecret(priv_key_wif)
+pubkey = priv_key.pub
+address = P2WPKHBitcoinAddress.from_pubkey(pubkey)
+
+# 2. Define UTXO to spend
+txid = lx('c123...abc') # Replace with your actual transaction ID
+vout = 0
+amount = 100000 # 0.001 BTC in satoshis
+utxo = COutPoint(txid, vout)
+
+# 3. Create a transaction
+tx_out = CTxOut(amount, address.to_scriptPubKey())
+tx_in = CTxIn(utxo)
+unsigned_tx = CMutableTx([tx_in], [tx_out])
+
+# 4. Create the PSBT object
+psbt = PSBT.from_tx(unsigned_tx)
+
+# 5. Sign the transaction
+# Here you would use your signing logic.
+# This part is where your provided code could be used to convert the signature to the correct format.
+# A simplified example:
+# signature = priv_key.sign(unsigned_tx.GetHash())
+# Or using your provided code:
+# r, s = ecdsa_der_sig_from_r_and_s(...)
+# signature = ecdsa_der_sig_from_r_and_s(r, s)
+
+# A real signing process would be more complex, but this is the idea.
+# This step is where your code would be most useful.
+
+# 6. Add the signature to the PSBT
+# You need to fill the PSBT with the necessary data to validate the signature.
+# For a P2WPKH input, you'd add the witness UTXO and the witness signature.
+# psbt.input[0].witness_utxo = ...
+# psbt.input[0].witness_script = ...
+# psbt.input[0].partial_sigs[pubkey] = signature
+
+# 7. Finalize and serialize the PSBT
+psbt.finalize_psbt()
+psbt_base64 = psbt.serialize()
+
+print(f"PSBT Base64: {psbt_base64}")
