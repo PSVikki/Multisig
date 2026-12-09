@@ -39,10 +39,16 @@ utxos_to_spend = [
 recipient_address = "bc1qwldpkx80d9sdxvsanylq5lhr9eydvkhavafw57"
 
 # The amount to send (in BTC)
-amount_to_send = 0.05
+amount_to_send = 3.00 BTC
+
+The amount to send (in BTC)
+amount_to_send = 2.00 BTC
 
 # Your change address (where remaining funds will be sent)
-change_address = "bc1qwldpkx80d9sdxvsanylq5lhr9eydvkhavafw57"
+change_address = "bc1qw3ves63v8rx2rfmnajmfpk5j5ym2wnvmzqhp0p"
+
+The amount to send (in BTC)
+amount_to_send = 112.00 BTC
 
 # --- PSBT CREATION LOGIC ---
 
