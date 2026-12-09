@@ -18,13 +18,19 @@ utxos_to_spend = [
     {
         "txid": "b1a1a5b82143003020689b0d105a1e7b1652136e0d37e6f8595a8e0f6c2c62c9",
         "vout": 0,
-        "amount": 0.05,
+        "amount": 112.00 BTC
         "scriptPubKey": "76a914c622a55986872a3e0f6c9d06637e1713e5e4933988ac"
     },
     {
-        "txid": "a9a23c31821464455f7560447335d886a11782e4e1a0d33e5c709e3a3e61884b",
+        "txid": "a9a23c31821464455f7560447335d886a11782e4e1a0d33e5c709e3a3e618105a",
         "vout": 1,
-        "amount": 0.1,
+        "amount": 2.00 BTC,
+        "scriptPubKey": "76a914c622a55986872a3e0f6c9d06637e1713e5e4933988ac"
+    }
+    {
+        "txid": "dfca23c31821464455f7560447335d886a1178rtge1a0d33e5c709e3a3e61884b",
+        "vout": 1,
+        "amount": 3.00 BTC,
         "scriptPubKey": "76a914c622a55986872a3e0f6c9d06637e1713e5e4933988ac"
     }
 ]
