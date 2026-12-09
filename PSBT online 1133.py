@@ -10,7 +10,7 @@ import json
 # --- CONFIGURATION (FILL IN YOUR DETAILS) ---
 
 # The network you are working on ('mainnet', 'testnet', or 'regtest')
-NETWORK = 'testnet'
+NETWORK = 'Mainnet'
 
 # The UTXOs you want to spend (from a block explorer or your wallet)
 # This data MUST be accurate.
@@ -18,37 +18,17 @@ utxos_to_spend = [
     {
         "txid": "b1a1a5b82143003020689b0d105a1e7b1652136e0d37e6f8595a8e0f6c2c62c9",
         "vout": 0,
-        "amount": 112.00 BTC
+        "amount": 1133.2423 BTC
         "scriptPubKey": "76a914c622a55986872a3e0f6c9d06637e1713e5e4933988ac"
     },
-    {
-        "txid": "a9a23c31821464455f7560447335d886a11782e4e1a0d33e5c709e3a3e618105a",
-        "vout": 1,
-        "amount": 2.00 BTC,
-        "scriptPubKey": "76a914c622a55986872a3e0f6c9d06637e1713e5e4933988ac"
-    }
-    {
-        "txid": "dfca23c31821464455f7560447335d886a1178rtge1a0d33e5c709e3a3e61884b",
-        "vout": 1,
-        "amount": 3.00 BTC,
-        "scriptPubKey": "76a914c622a55986872a3e0f6c9d06637e1713e5e4933988ac"
-    }
+    
 ]
-
-# The address of the recipient
-recipient_address = "bc1qwldpkx80d9sdxvsanylq5lhr9eydvkhavafw57"
-
-# The amount to send (in BTC)
-amount_to_send = 3.00 BTC
-
-The amount to send (in BTC)
-amount_to_send = 2.00 BTC
 
 # Your change address (where remaining funds will be sent)
 change_address = "bc1qw3ves63v8rx2rfmnajmfpk5j5ym2wnvmzqhp0p"
 
 The amount to send (in BTC)
-amount_to_send = 112.00 BTC
+amount_to_send = 1133.2423.00 BTC
 
 # --- PSBT CREATION LOGIC ---
 
