@@ -10,7 +10,7 @@ import json
 # --- CONFIGURATION (FILL IN YOUR DETAILS) ---
 
 # The network you are working on ('mainnet', 'testnet', or 'regtest')
-NETWORK = 'testnet'
+NETWORK = 'mainnet'
 
 # The UTXOs you want to spend (from a block explorer or your wallet)
 # This data MUST be accurate.
