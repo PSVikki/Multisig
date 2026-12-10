@@ -1,0 +1,147 @@
+from datetime import datetime
+import requests
+
+
+def estimate_from_mempool_blocks(
+    fee_rate: float, mempool_blocks: list[dict]
+) -> dict:
+  """Counts projected blocks sitting ahead of `fee_rate` and estimates block wait.
+
+  Each item in `/api/v1/fees/mempool-blocks` represents a projected block in
+  queue order and contains `feeRange` (sorted ascending fee rates in sat/vB).
+  """
+  if not mempool_blocks:
+    return {
+        "blocks_ahead": 0,
+        "estimated_block_position": 1,
+        "estimated_wait_minutes": "~10 min (empty projected mempool)",
+    }
+
+  blocks_ahead = 0
+  for block in mempool_blocks:
+    fee_range = block.get("feeRange") or []
+    if not fee_range:
+      continue
+    max_fee_in_block = fee_range[-1]
+    # If the highest fee rate in this projected block is strictly greater than
+    # our transaction's fee rate, higher-paying transactions fill this block ahead.
+    if max_fee_in_block > fee_rate:
+      blocks_ahead += 1
+    else:
+      break
+
+  # If the transaction clears all currently projected blocks, it targets the next block
+  # after the existing queue (or falls below all projected blocks if mempool is huge).
+  all_projected_cleared = blocks_ahead == len(mempool_blocks)
+  if all_projected_cleared and len(mempool_blocks) > 0:
+    # Check whether fee_rate is below even the lowest fee in the last projected block
+    last_range = mempool_blocks[-1].get("feeRange") or []
+    if last_range and fee_rate < last_range[0]:
+      return {
+          "blocks_ahead": len(mempool_blocks),
+          "estimated_block_position": None,
+          "estimated_wait_minutes": (
+              f"Beyond projected queue ({len(mempool_blocks)}+ blocks; likely"
+              " delayed)"
+          ),
+      }
+
+  estimated_block_position = blocks_ahead + 1
+  min_mins = estimated_block_position * 10
+  return {
+      "blocks_ahead": blocks_ahead,
+      "estimated_block_position": estimated_block_position,
+      "estimated_wait_minutes": f"~{min_mins} min ({estimated_block_position} block(s) at ~10 min/block)",
+  }
+
+
+def get_bitcoin_tx_status(txid: str) -> dict:
+  tx_url = f"https://mempool.space/api/tx/{txid}"
+  tip_url = "https://mempool.space/api/blocks/tip/height"
+  mempool_blocks_url = "https://mempool.space/api/v1/fees/mempool-blocks"
+
+  tx_resp = requests.get(tx_url, timeout=10)
+  tx_resp.raise_for_status()
+  tx_data = tx_resp.json()
+
+  fee_sats = tx_data.get("fee")
+  weight = tx_data.get("weight")
+  vsize = ((weight + 3) // 4) if weight is not None else None
+  fee_rate_sat_vb = (
+      round(fee_sats / vsize, 3) if (fee_sats is not None and vsize) else None
+  )
+
+  status = tx_data.get("status", {})
+  confirmed = status.get("confirmed", False)
+
+  if not confirmed:
+    blocks_resp = requests.get(mempool_blocks_url, timeout=10)
+    blocks_resp.raise_for_status()
+    mempool_blocks = blocks_resp.json()
+
+    eta_info = (
+        estimate_from_mempool_blocks(fee_rate_sat_vb, mempool_blocks)
+        if fee_rate_sat_vb is not None
+        else {
+            "blocks_ahead": None,
+            "estimated_block_position": None,
+            "estimated_wait_minutes": "Unknown",
+        }
+    )
+
+    return {
+        "txid": txid,
+        "status": "Unconfirmed (Pending in Mempool)",
+        "confirmations": 0,
+        "fee_sats": fee_sats,
+        "vsize_vb": vsize,
+        "fee_rate_sat_vb": fee_rate_sat_vb,
+        "projected_blocks_ahead": eta_info["blocks_ahead"],
+        "estimated_block_position": eta_info["estimated_block_position"],
+        "estimated_confirmation_time": eta_info["estimated_wait_minutes"],
+        "projected_blocks_count": len(mempool_blocks),
+        "block_height": None,
+        "block_time_local": None,
+    }
+
+  tip_resp = requests.get(tip_url, timeout=10)
+  tip_resp.raise_for_status()
+  tip_height = int(tip_resp.text.strip())
+
+  block_height = status.get("block_height")
+  block_timestamp = status.get("block_time")
+  confirmations = (
+      (tip_height - block_height + 1) if block_height is not None else 1
+  )
+
+  block_time_local = (
+      datetime.fromtimestamp(block_timestamp).astimezone().strftime(
+          "%Y-%m-%d %H:%M:%S %Z"
+      )
+      if block_timestamp is not None
+      else None
+  )
+
+  return {
+      "txid": txid,
+      "status": "Confirmed",
+      "confirmations": confirmations,
+      "fee_sats": fee_sats,
+      "vsize_vb": vsize,
+      "fee_rate_sat_vb": fee_rate_sat_vb,
+      "projected_blocks_ahead": 0,
+      "estimated_block_position": None,
+      "estimated_confirmation_time": "Already confirmed",
+      "projected_blocks_count": None,
+      "block_height": block_height,
+      "block_time_local": block_time_local,
+  }
+
+
+if __name__ == "__main__":
+  sample_txid = (
+      "4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b"
+  )
+  info = get_bitcoin_tx_status(sample_txid)
+  for key, value in info.items():
+    print(f"{key}: {value}")
