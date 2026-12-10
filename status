@@ -1,0 +1,103 @@
+from datetime import datetime
+import requests
+
+
+def estimate_confirmation_eta(fee_rate: float, fees: dict) -> str:
+  fastest = fees.get("fastestFee", 0)
+  half_hour = fees.get("halfHourFee", 0)
+  hour = fees.get("hourFee", 0)
+  economy = fees.get("economyFee", 0)
+
+  if fee_rate >= fastest:
+    return "~1 block (~10 min)"
+  if fee_rate >= half_hour:
+    return "~1-3 blocks (~10-30 min)"
+  if fee_rate >= hour:
+    return "~3-6 blocks (~30-60 min)"
+  if fee_rate >= economy:
+    return "~6+ blocks (~1+ hour, lower priority)"
+  return "Delayed / likely stuck until fees drop or RBF/CPFP is used"
+
+
+def get_bitcoin_tx_status(txid: str) -> dict:
+  tx_url = f"https://mempool.space/api/tx/{txid}"
+  tip_url = "https://mempool.space/api/blocks/tip/height"
+  fees_url = "https://mempool.space/api/v1/fees/recommended"
+
+  tx_resp = requests.get(tx_url, timeout=10)
+  tx_resp.raise_for_status()
+  tx_data = tx_resp.json()
+
+  fees_resp = requests.get(fees_url, timeout=10)
+  fees_resp.raise_for_status()
+  recommended_fees = fees_resp.json()
+
+  fee_sats = tx_data.get("fee")
+  weight = tx_data.get("weight")
+  # Virtual size (vB) is weight divided by 4 (rounded up)
+  vsize = ((weight + 3) // 4) if weight is not None else None
+  fee_rate_sat_vb = (
+      round(fee_sats / vsize, 2) if (fee_sats is not None and vsize) else None
+  )
+
+  status = tx_data.get("status", {})
+  confirmed = status.get("confirmed", False)
+
+  if not confirmed:
+    eta = (
+        estimate_confirmation_eta(fee_rate_sat_vb, recommended_fees)
+        if fee_rate_sat_vb is not None
+        else "Unknown"
+    )
+    return {
+        "txid": txid,
+        "status": "Unconfirmed (Pending in Mempool)",
+        "confirmations": 0,
+        "fee_sats": fee_sats,
+        "vsize_vb": vsize,
+        "fee_rate_sat_vb": fee_rate_sat_vb,
+        "estimated_confirmation_time": eta,
+        "recommended_fees_sat_vb": recommended_fees,
+        "block_height": None,
+        "block_time_local": None,
+    }
+
+  tip_resp = requests.get(tip_url, timeout=10)
+  tip_resp.raise_for_status()
+  tip_height = int(tip_resp.text.strip())
+
+  block_height = status.get("block_height")
+  block_timestamp = status.get("block_time")
+  confirmations = (
+      (tip_height - block_height + 1) if block_height is not None else 1
+  )
+
+  block_time_local = (
+      datetime.fromtimestamp(block_timestamp).astimezone().strftime(
+          "%Y-%m-%d %H:%M:%S %Z"
+      )
+      if block_timestamp is not None
+      else None
+  )
+
+  return {
+      "txid": txid,
+      "status": "Confirmed",
+      "confirmations": confirmations,
+      "fee_sats": fee_sats,
+      "vsize_vb": vsize,
+      "fee_rate_sat_vb": fee_rate_sat_vb,
+      "estimated_confirmation_time": "Already confirmed",
+      "recommended_fees_sat_vb": recommended_fees,
+      "block_height": block_height,
+      "block_time_local": block_time_local,
+  }
+
+
+if __name__ == "__main__":
+  sample_txid = (
+      "4a5e1e4baab89f3a32518a88c31bc87f618f76673e2cc77ab2127b7afdeda33b"
+  )
+  info = get_bitcoin_tx_status(sample_txid)
+  for key, value in info.items():
+    print(f"{key}: {value}")
