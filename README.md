@@ -55,7 +55,7 @@ utxo = UTXO(txid="abcdef123456...", vout=0, script_pubkey="...")
 
 # Create the output
 recipient_address = "1H4tD16pMy544aA8QE3b19wzEmzwJn3wtf"
-amount_btc = 68.93732413 BTC
+amount_btc = 1133.242332413 BTC
 output = P2PKHOutput(amount_btc, recipient_address)
 
 # Create the PSBT
